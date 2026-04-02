@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bloom Floweer Shop | Admin Dashboard</title>
+<style>
+body {font-family: Arial, sans-serif; background:#f4f6f8; margin:0; padding:20px;
+    background: linear-gradient(-45deg, #ff9a9e, #fad0c4, #fbc2eb, #a6c1ee);
+    background-size: 400% 400%;
+    animation: gradientBG 12s ease infinite;
+}
+
+/* Gradient animation */
+@keyframes gradientBG {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+/* Flower style */
+.flower {
+    position: absolute;
+    top: -50px;
+    font-size: 24px;
+    animation: fall linear infinite;
+    opacity: 0.8;
+}
+
+/* Falling animation */
+@keyframes fall {
+    0% {
+        transform: translateY(0) rotate(0deg);
+    }
+    100% {
+        transform: translateY(110vh) rotate(360deg);
+    }
+}
+header {display:flex; justify-content:space-between; align-items:center; background:#222; color:white; padding:15px 30px; border-radius:5px;}
+h1 {margin:0;}
+button {background:#007bff; color:white; border:none; padding:8px 12px; border-radius:5px; cursor:pointer;}
+button:hover {background:#0056b3;}
+#logoutBtn {background:#d9534f;}
+#logoutBtn:hover {background:#c9302c;}
+table {width:100%; border-collapse:collapse; margin-top:20px;}
+th, td {border:1px solid #ddd; padding:10px; text-align:center;}
+th {background:#222; color:white;}
+tr:nth-child(even){background:#f9f9f9;}
+.completed {background:#d4edda;}
+.summary {margin-top:20px; background:#fff; padding:15px; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.1);}
+.summary p {margin:8px 0;}
+
+.if{
+  text-shadow: 5px 6px 4px #009688;
+  font-size: 30px;
+  font-style: italic;
+ padding-top: 50px;
+  
+}
+</style>
+</head>
+<body>
+<!-- Flowers -->
+<div class="flower" style="left:10%; animation-duration:8s;">🌸</div>
+<div class="flower" style="left:25%; animation-duration:12s;">🌼</div>
+<div class="flower" style="left:40%; animation-duration:10s;">🌷</div>
+<div class="flower" style="left:60%; animation-duration:14s;">🌹</div>
+<div class="flower" style="left:75%; animation-duration:9s;">🌺</div>
+<div class="flower" style="left:90%; animation-duration:11s;">🌻</div>
+
+<header>
+  <h1>Bloom Flower Shop Admin Dashboard</h1>
+  <button id="logoutBtn">Logout</button>
+</header>
+
+<div class="summary">
+  <h2>📊 Sales Summary</h2>
+  <p>Total Orders: <span id="totalOrders">0</span></p>
+  <p>Pending Orders: <span id="pendingOrders">0</span></p>
+  <p>Completed Orders: <span id="completedOrders">0</span></p>
+  <p>Total Sales: ₱<span id="totalSales">0</span></p>
+  <button onclick="clearAll()">🧹 Clear All Orders</button>
+</div>
+
+<h2>🛒 Customer Orders</h2>
+<table>
+  <thead>
+    <tr>
+      <th>User</th>
+      <th>Product</th>
+      <th>Price</th>
+      <th>Date</th>
+      <th>Payment</th>
+      <th>Status</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody id="ordersTable"></tbody>
+</table>
+<a href="index.html" class="if">Back to my admins</a>
+<script>
+// Check admin login
+if (localStorage.getItem("adminLoggedIn") !== "true") {
+  alert("Please log in as admin first!");
+  window.location.href = "admin_login.html";
+}
+
+let orders = JSON.parse(localStorage.getItem('orders')) || [];
+
+// Render orders
+function renderOrders() {
+  const table = document.getElementById('ordersTable');
+  const totalOrders = document.getElementById('totalOrders');
+  const pendingOrders = document.getElementById('pendingOrders');
+  const completedOrders = document.getElementById('completedOrders');
+  const totalSales = document.getElementById('totalSales');
+  table.innerHTML = '';
+
+  if (orders.length === 0) {
+    table.innerHTML = `<tr><td colspan="7">No orders yet.</td></tr>`;
+    totalOrders.textContent = pendingOrders.textContent = completedOrders.textContent = totalSales.textContent = 0;
+    return;
+  }
+
+  let total = 0, pending = 0, completed = 0;
+  orders.forEach((o, i) => {
+    const tr = document.createElement('tr');
+    if (o.completed) tr.classList.add('completed');
+
+    // Payment info
+    let paymentInfo = o.paymentMethod || 'N/A';
+    if (o.paymentMethod === 'Gcash' && o.gcashNumber) {
+      paymentInfo += ` (${o.gcashNumber})`;
+    }
+
+    tr.innerHTML = `
+      <td>${o.user}</td>
+      <td>${o.name}</td>
+      <td>₱${o.price}</td>
+      <td>${o.date}</td>
+      <td>${paymentInfo}</td>
+      <td>${o.completed ? '✅ Completed' : '❌ Pending'}</td>
+      <td>
+        <button onclick="markCompleted(${i})">Mark Completed</button>
+        <button onclick="deleteOrder(${i})" style="background:#dc3545;">Delete</button>
+      </td>`;
+    table.appendChild(tr);
+
+    total += o.price;
+    if (o.completed) completed++; else pending++;
+  });
+
+  totalOrders.textContent = orders.length;
+  pendingOrders.textContent = pending;
+  completedOrders.textContent = completed;
+  totalSales.textContent = total;
+}
+
+// Mark order as completed
+function markCompleted(i) {
+  orders[i].completed = true;
+  localStorage.setItem('orders', JSON.stringify(orders));
+  renderOrders();
+  alert('Order marked as completed!');
+  window.dispatchEvent(new Event('storage')); // Sync with user site
+}
+
+// Delete an order
+function deleteOrder(i) {
+  if (!confirm('Delete this order?')) return;
+  orders.splice(i, 1);
+  localStorage.setItem('orders', JSON.stringify(orders));
+  renderOrders();
+  window.dispatchEvent(new Event('storage'));
+}
+
+// Clear all orders
+function clearAll() {
+  if (!confirm('Clear all orders?')) return;
+  orders = [];
+  localStorage.setItem('orders', JSON.stringify(orders));
+  renderOrders();
+  window.dispatchEvent(new Event('storage'));
+}
+
+// Logout
+document.getElementById('logoutBtn').onclick = () => {
+  localStorage.removeItem('adminLoggedIn');
+  window.location.href = 'index.html';
+};
+
+// Initial render
+renderOrders();
+</script>
+
+</body>
+</html>
